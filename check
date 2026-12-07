@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Runs the tests and the CLI on the made-up samples. Offline, no file writes.
+set -euo pipefail
+cd "$(dirname "$0")"
+export PYTHONDONTWRITEBYTECODE=1
+python3 -B -m unittest discover -s tests -t . -v
+python3 -B -m se_tax_check samples/church-108.json samples/floor-433.json samples/half-even-13.json samples/nonfarm-optional.json samples/plain-100k.json > /dev/null
+for f in farm-ineligible loss-5000 wages-150k; do
+  set +e
+  python3 -B -m se_tax_check "samples/$f.json" > /dev/null
+  code=$?
+  set -e
+  if [ "$code" -ne 1 ]; then
+    echo "check: samples/$f.json exited $code, expected 1" >&2
+    exit 1
+  fi
+done
+echo "check: OK"
